@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip's Twin Postcards — Spot 18 Differences in 3 Giant Scenes</title>
+<!--
+  PIP'S TWIN POSTCARDS — a spot-the-difference game written fresh for this entry.
+
+  Concepts drafted for this final round (win method: build only the strongest):
+  A) Pip the penguin postman's TWIN POSTCARDS: 3 giant storybook scenes
+     (Harbour Sunrise, The Corner Bakery, The Night Train), 6 big fair
+     differences each = 18. First screen IS the game: two huge postcards,
+     a fat counter, rings where you found fibs.  <- BUILT: mascot charm,
+     thumbnail-readable shapes, every difference colour/object/presence.
+  B) A robot repair bench with swapped gears and wires. Rejected: grey metal
+     reads muddy at thumbnail size and the differences turn fiddly.
+  C) An underwater reef of twin coral gardens. Rejected: blue-on-blue
+     camouflages differences and the field is crowded with reef entries.
+
+  Rules the design follows: no title screen, no menu, zero instructions
+  needed; differences are never tiny; progress (found / remaining) is
+  always on screen; hint + blink-compare rescue a stuck player; mistakes
+  are gentle (a wobble, never a lockout); mouse, touch and keyboard
+  (arrows + Enter, H = hint, B = blink) all play.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background:
+      radial-gradient(rgba(174,227,255,.16) 2.5px, transparent 3px) 0 0 / 44px 44px,
+      radial-gradient(120% 120% at 50% 0%, #2b3a67 0%, #182242 55%, #0e1530 100%);
+    color: #fff7e8; overflow: hidden; user-select: none; -webkit-user-select: none;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; padding: 8px 16px 6px;
+    flex-wrap: wrap;
+  }
+  .mascot { width: 58px; height: 58px; flex: 0 0 auto; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+  .titlebox { line-height: 1.05; min-width: 190px; }
+  .titlebox h1 { font-size: clamp(19px, 2.6vw, 30px); letter-spacing: .5px; color: #ffd93d; text-shadow: 0 2px 0 #b3541e; }
+  .titlebox .scene-name { font-size: clamp(13px, 1.6vw, 18px); font-weight: bold; color: #aee3ff; }
+  .bubble {
+    background: #fff7e8; color: #26304d; font-weight: bold; border-radius: 14px;
+    padding: 8px 14px; font-size: clamp(13px, 1.7vw, 19px); max-width: 430px;
+    position: relative; box-shadow: 0 3px 0 rgba(0,0,0,.35);
+  }
+  .bubble:before {
+    content: ""; position: absolute; left: -9px; top: 50%; transform: translateY(-50%);
+    border: 6px solid transparent; border-right-color: #fff7e8; border-left: 0;
+  }
+  .spacer { flex: 1; }
+  .counter {
+    background: linear-gradient(#ff8a5c, #f25c54); border: 3px solid #fff7e8; border-radius: 999px;
+    padding: 7px 20px; font-size: clamp(17px, 2.4vw, 27px); font-weight: 900; white-space: nowrap;
+    box-shadow: 0 4px 0 rgba(0,0,0,.4); text-shadow: 0 2px 0 rgba(0,0,0,.25);
+  }
+  .counter b { color: #ffe66d; }
+  .dots { display: flex; gap: 7px; align-items: center; }
+  .dot {
+    width: 17px; height: 17px; border-radius: 50%; border: 3px solid #aee3ff; background: transparent;
+  }
+  .dot.now { background: #ffd93d; border-color: #fff7e8; transform: scale(1.25); }
+  .dot.done { background: #6ee7a0; border-color: #fff7e8; }
+  button {
+    font: inherit; font-weight: 900; cursor: pointer; border: 3px solid #fff7e8; border-radius: 999px;
+    padding: 8px 18px; font-size: clamp(14px, 1.8vw, 19px); color: #26304d;
+    background: linear-gradient(#ffe66d, #ffb703); box-shadow: 0 4px 0 rgba(0,0,0,.4);
+  }
+  button:hover { filter: brightness(1.07); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+  button.on { background: linear-gradient(#6ee7a0, #2fbf71); color: #fff; }
+  main {
+    flex: 1; display: flex; gap: 14px; padding: 4px 16px 6px; min-height: 0;
+    align-items: stretch; justify-content: center;
+  }
+  .panel-wrap { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; align-items: center; justify-content: center; }
+  .panel-label {
+    text-align: center; font-weight: 900; letter-spacing: 2px; font-size: clamp(12px, 1.6vw, 18px);
+    padding: 2px 0 5px; color: #aee3ff;
+  }
+  .panel-label.copy { color: #ffb3ab; }
+  .panel {
+    position: relative; flex: none; aspect-ratio: 4 / 3;
+    width: min(100%, calc((100dvh - 205px) * 1.3333));
+    border-radius: 18px; overflow: hidden;
+    border: 5px solid #fff7e8; box-shadow: 0 10px 28px rgba(0,0,0,.55);
+    cursor: crosshair; touch-action: manipulation; background: #87ceeb;
+  }
+  .panel svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ring {
+    position: absolute; border: 6px solid #ff2e63; border-radius: 50%;
+    box-shadow: 0 0 0 3px #fff, 0 0 22px rgba(255,46,99,.85), inset 0 0 18px rgba(255,46,99,.35);
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 5;
+    animation: ringpop .45s cubic-bezier(.2,1.8,.4,1);
+  }
+  .ring .tick {
+    position: absolute; right: -16px; top: -16px; width: 34px; height: 34px; border-radius: 50%;
+    background: #2fbf71; color: #fff; font-size: 22px; font-weight: 900; line-height: 34px;
+    text-align: center; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  }
+  @keyframes ringpop { 0% { scale: .2; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+  .hint-ring {
+    position: absolute; border: 6px dashed #ffd93d; border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 0 26px rgba(255,217,61,.9);
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 6;
+    animation: hintpulse .5s ease-in-out infinite alternate;
+  }
+  @keyframes hintpulse { from { scale: .82; opacity: .65; } to { scale: 1.08; opacity: 1; } }
+  .miss {
+    position: absolute; width: 44px; height: 44px; transform: translate(-50%,-50%);
+    pointer-events: none; z-index: 6; animation: missfade .7s ease-out forwards;
+  }
+  .miss:before, .miss:after {
+    content: ""; position: absolute; left: 50%; top: 0; width: 8px; height: 100%;
+    background: #26304d; border: 2px solid #fff; border-radius: 4px;
+  }
+  .miss:before { transform: translateX(-50%) rotate(45deg); }
+  .miss:after { transform: translateX(-50%) rotate(-45deg); }
+  @keyframes missfade { 0% { opacity: 1; scale: 1.3; } 100% { opacity: 0; scale: .8; } }
+  .panel.wobble { animation: wobble .35s ease-in-out; }
+  @keyframes wobble { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  .crosshair {
+    position: absolute; width: 46px; height: 46px; border: 4px solid #ffd93d; border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(0,0,0,.5); transform: translate(-50%,-50%);
+    pointer-events: none; z-index: 7; display: none;
+  }
+  .crosshair:before, .crosshair:after { content:""; position:absolute; background:#ffd93d; }
+  .crosshair:before { left:50%; top:-12px; width:4px; height:12px; transform:translateX(-50%); }
+  .crosshair:after { left:50%; bottom:-12px; width:4px; height:12px; transform:translateX(-50%); }
+  footer {
+    display: flex; justify-content: center; gap: 22px; padding: 3px 12px 9px;
+    font-size: clamp(11px, 1.4vw, 15px); color: #c9d6ff; font-weight: bold; flex-wrap: wrap;
+  }
+  footer .stat b { color: #ffe66d; }
+  #overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(10,16,40,.55); z-index: 20;
+  }
+  #overlay.show { display: flex; }
+  .card {
+    background: linear-gradient(#fff7e8, #ffe9c9); color: #26304d; border-radius: 26px;
+    border: 6px solid #ffd93d; padding: 30px 44px; text-align: center; max-width: 92vw;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6); animation: cardpop .5s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes cardpop { 0% { scale: .6; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+  .card .big { font-size: clamp(34px, 6vw, 58px); font-weight: 900; color: #f25c54; }
+  .card .sub { font-size: clamp(16px, 2.4vw, 23px); font-weight: bold; margin: 8px 0 18px; }
+  .card button { font-size: clamp(18px, 2.6vw, 26px); padding: 12px 34px; }
+  .confetti { position: fixed; top: -20px; z-index: 19; pointer-events: none; border-radius: 3px; }
+  @media (max-width: 720px) {
+    main { flex-direction: column; gap: 6px; }
+    .panel { width: min(100%, calc((100dvh - 215px) * 0.6667)); }
+    .bubble { display: none; }
+    .mascot { width: 42px; height: 42px; }
+    header { gap: 8px; padding: 6px 10px 2px; }
+    footer { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="50" cy="54" rx="34" ry="42" fill="#26304d"/>
+    <ellipse cx="50" cy="64" rx="22" ry="30" fill="#fff7e8"/>
+    <circle cx="38" cy="38" r="6" fill="#fff"/><circle cx="62" cy="38" r="6" fill="#fff"/>
+    <circle cx="39" cy="39" r="3" fill="#26304d"/><circle cx="61" cy="39" r="3" fill="#26304d"/>
+    <path d="M42 48 L58 48 L50 58 Z" fill="#ffb703"/>
+    <path d="M16 52 Q2 66 12 80 Q24 74 24 58 Z" fill="#26304d"/>
+    <path d="M84 52 Q98 66 88 80 Q76 74 76 58 Z" fill="#26304d"/>
+    <rect x="30" y="4" width="40" height="12" rx="6" fill="#f25c54"/>
+    <rect x="44" y="-2" width="12" height="10" rx="4" fill="#ffd93d"/>
+    <ellipse cx="38" cy="97" rx="10" ry="4" fill="#ffb703"/><ellipse cx="62" cy="97" rx="10" ry="4" fill="#ffb703"/>
+    <rect x="58" y="66" width="30" height="20" rx="3" fill="#fff" stroke="#f25c54" stroke-width="3" transform="rotate(12 73 76)"/>
+    <path d="M60 68 L73 78 L86 68" fill="none" stroke="#f25c54" stroke-width="3" transform="rotate(12 73 76)"/>
+  </svg>
+  <div class="titlebox">
+    <h1>PIP'S TWIN POSTCARDS</h1>
+    <div class="scene-name" id="sceneName">Scene 1 · Harbour Sunrise</div>
+  </div>
+  <div class="bubble" id="bubble">One postcard is lying! Tap the 6 differences!</div>
+  <div class="spacer"></div>
+  <div class="dots" id="dots"></div>
+  <div class="counter" id="counter">Found <b>0 / 6</b> · 6 to go</div>
+  <button id="hintBtn" title="Hint (H)">💡 Hint</button>
+  <button id="blinkBtn" title="Blink-compare (B)">👀 Blink</button>
+</header>
+<main>
+  <div class="panel-wrap">
+    <div class="panel-label">★ PIP'S POSTCARD ★</div>
+    <div class="panel" id="panelA"></div>
+  </div>
+  <div class="panel-wrap">
+    <div class="panel-label copy">✎ THE COPYCAT POSTCARD ✎</div>
+    <div class="panel" id="panelB"></div>
+  </div>
+</main>
+<footer>
+  <span>Tap a difference on <b>either</b> postcard</span>
+  <span class="stat">⏱ Time <b id="timeStat">0:00</b></span>
+  <span class="stat">💡 Hints <b id="hintStat">0</b></span>
+  <span class="stat">✕ Misses <b id="missStat">0</b></span>
+  <span>Keys: arrows + Enter · H hint · B blink</span>
+</footer>
+<div id="overlay"><div class="card" id="card"></div></div>
+<script>
+"use strict";
+/* ---------- tiny SVG helpers (all art drawn in code, no images) ---------- */
+const P = (d, fill, extra="") => `<path d="${d}" fill="${fill}" ${extra}/>`;
+const C = (x, y, r, fill, extra="") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
+const E = (x, y, rx, ry, fill, extra="") => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;
+const R = (x, y, w, h, fill, rx=0, extra="") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${extra}/>`;
+const L = (x1, y1, x2, y2, stroke, w=4, extra="") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+const cloud = (x, y, s, fill="#ffffff") =>
+  `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}" opacity=".95">
+     <ellipse cx="0" cy="0" rx="52" ry="26"/><ellipse cx="-34" cy="8" rx="34" ry="19"/>
+     <ellipse cx="36" cy="8" rx="36" ry="20"/><ellipse cx="2" cy="-16" rx="34" ry="22"/></g>`;
+const gull = (x, y, s=1) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="#26304d" stroke-width="6" stroke-linecap="round">
+     <path d="M-26 4 Q-12 -12 0 2 Q12 -12 26 4"/></g>`;
+const star = (x, y, r, fill="#ffe66d") => {
+  let d = "";
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI/2 + i * Math.PI/5, rad = i % 2 ? r*0.45 : r;
+    d += (i ? "L" : "M") + (x + rad*Math.cos(a)).toFixed(1) + " " + (y + rad*Math.sin(a)).toFixed(1);
+  }
+  return P(d + "Z", fill, `stroke="#e09f00" stroke-width="2"`);
+};
+const pine = (x, y, s, dark="#14532d", light="#1e7a46") =>
+  `<g transform="translate(${x} ${y}) scale(${s})">
+     ${R(-7, -18, 14, 26, "#6b4226", 4)}
+     ${P("M0 -150 L44 -70 L-44 -70 Z", dark)}${P("M0 -118 L52 -34 L-52 -34 Z", light)}
+     ${P("M0 -82 L58 4 L-58 4 Z", dark)}
+     ${P("M0 -150 L16 -122 L-16 -122 Z", "#ffffff", 'opacity=".9"')}</g>`;
+
+/* ---------- Scene 1: Harbour Sunrise ----------
+   v = 0 is Pip's postcard, v = 1 is the copycat. Six fibs:
+   sun's smile, lighthouse stripes, sail colour, missing flag,
+   a gull that vanished, buoy colour.                        */
+function harbour(v) {
+  const stripe = v ? "#14b8a6" : "#ef476f";
+  const sail   = v ? "#ffd166" : "#ffffff";
+  const buoy   = v ? "#ffd166" : "#ef476f";
+  let waves = "";
+  for (let i = 0; i < 9; i++)
+    waves += P(`M${-20 + (i % 3) * 40} ${428 + i * 20} q 45 -16 90 0 t 90 0 t 90 0 t 90 0 t 90 0 t 90 0 t 90 0 t 90 0 t 90 0`,
+               "none", `stroke="${i % 2 ? "#7dd3fc" : "#e0f2fe"}" stroke-width="6" fill="none" opacity=".75" stroke-linecap="round"`);
+  let bunting = "";
+  const flagCols = ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#f78c6b"];
+  for (let i = 0; i < 5; i++) {
+    const t = i / 4, x = 448 + t * 118, y = 205 + Math.sin(t * Math.PI) * 26 + t * 62;
+    bunting += P(`M${x} ${y} l26 6 l-12 24 Z`, flagCols[i]);
+  }
+  return `<svg class="scene" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Harbour at sunrise">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7dd3fc"/><stop offset=".55" stop-color="#fde68a"/><stop offset="1" stop-color="#fda4af"/>
+    </linearGradient>
+    <linearGradient id="sea1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/>
+    </linearGradient>
+  </defs>
+  ${R(0, 0, 800, 410, "url(#sky1)")}
+  ${C(405, 108, 86, "#fff3b0", 'opacity=".55"')}${C(405, 108, 60, "#ffd93d", 'stroke="#f59e0b" stroke-width="6"')}
+  ${v ? "" : `${C(385, 96, 7, "#92400e")}${C(425, 96, 7, "#92400e")}
+    ${P("M382 122 Q405 142 428 122", "none", 'stroke="#92400e" stroke-width="6" fill="none" stroke-linecap="round"')}
+    ${C(368, 116, 10, "#fda4af", 'opacity=".85"')}${C(442, 116, 10, "#fda4af", 'opacity=".85"')}`}
+  ${cloud(120, 78, .9)}${cloud(700, 70, .75)}${cloud(585, 168, .55, "#fff7e8")}
+  ${gull(618, 128, 1)}${gull(688, 168, .8)}${v ? "" : gull(556, 96, .9)}
+  ${P("M0 410 L130 318 L265 410 Z", "#5b8e7d")}${P("M560 410 L685 330 L800 410 Z", "#4a7c6f")}
+  ${R(0, 405, 800, 195, "url(#sea1)")}
+  ${E(405, 438, 95, 12, "#fde68a", 'opacity=".8"')}${E(405, 468, 70, 9, "#fde68a", 'opacity=".55"')}
+  ${waves}
+  <!-- lighthouse on its rock -->
+  ${P("M52 470 L268 470 L228 398 L96 398 Z", "#64748b")}${P("M52 470 L268 470 L246 436 L76 436 Z", "#475569")}
+  ${P("M118 402 L136 210 L196 210 L214 402 Z", "#ffffff")}
+  ${P("M128 330 L204 330 L210 402 L122 402 Z", stripe)}
+  ${P("M134 258 L198 258 L202 306 L130 306 Z", stripe)}
+  ${R(128, 178, 76, 36, "#26304d", 8)}${R(146, 184, 40, 24, "#ffe66d", 5)}
+  ${P("M118 180 L166 138 L214 180 Z", "#26304d")}${C(166, 132, 11, "#ef476f")}
+  ${R(152, 352, 28, 50, "#26304d", 12)}${C(166, 282, 13, "#ffe66d", 'stroke="#26304d" stroke-width="5"')}
+  <!-- sailboat -->
+  ${L(448, 190, 448, 452, "#6b4226", 10)}
+  ${P("M460 212 L460 408 L592 408 Z", sail, 'stroke="#cbd5e1" stroke-width="4"')}
+  ${P("M436 238 L436 408 L332 408 Z", "#aee3ff", 'stroke="#cbd5e1" stroke-width="4"')}
+  ${v ? "" : P("M448 190 L512 208 L448 228 Z", "#06d6a0", 'stroke="#047857" stroke-width="3"')}
+  ${L(448, 205, 578, 282, "#26304d", 3)}${bunting}
+  ${P("M318 452 L612 452 L562 512 L372 512 Z", "#b3541e")}
+  ${P("M318 452 L612 452 L596 478 L336 478 Z", "#f25c54")}
+  ${C(425, 492, 13, "#ffe66d", 'stroke="#26304d" stroke-width="4"')}
+  ${C(478, 492, 13, "#ffe66d", 'stroke="#26304d" stroke-width="4"')}
+  ${C(531, 492, 13, "#ffe66d", 'stroke="#26304d" stroke-width="4"')}
+  <!-- buoy, fish, dock crates -->
+  ${P("M648 512 L692 512 L682 452 L658 452 Z", buoy, 'stroke="#26304d" stroke-width="4"')}
+  ${R(650, 474, 40, 13, "#ffffff")}${C(670, 440, 13, buoy, 'stroke="#26304d" stroke-width="4"')}
+  ${E(670, 522, 44, 9, "#e0f2fe", 'opacity=".8"')}
+  ${P("M238 540 q26 -30 56 -6 q-28 20 -56 6 Z", "#f78c6b")}${P("M238 540 l-22 -16 l4 30 Z", "#f25c54")}
+  ${C(278, 532, 5, "#26304d")}
+  ${R(28, 512, 74, 62, "#a16207", 6)}${L(28, 543, 102, 543, "#713f12", 6)}${L(65, 512, 65, 574, "#713f12", 6)}
+  ${R(104, 532, 58, 46, "#ca8a04", 6)}${L(104, 555, 162, 555, "#713f12", 5)}
+  </svg>`;
+}
+
+/* ---------- Scene 2: The Corner Bakery ----------
+   Six fibs: sign cherry, awning colour, big-cake icing,
+   a vanished croissant, the cat's bow, flower colour.   */
+function bakery(v) {
+  const awnA = v ? "#14b8a6" : "#ef476f";
+  const icing = v ? "#6ee7a0" : "#ff8fab";
+  const bow = v ? "#118ab2" : "#ef476f";
+  const flower = v ? "#a855f7" : "#ef476f";
+  let awning = "";
+  for (let i = 0; i < 10; i++)
+    awning += P(`M${70 + i * 66} 128 L${136 + i * 66} 128 L${128 + i * 66} 196 L${78 + i * 66} 196 Z`,
+                i % 2 ? "#fff7e8" : awnA);
+  for (let i = 0; i < 10; i++) awning += C(103 + i * 66, 196, 33, i % 2 ? "#fff7e8" : awnA);
+  let bricks = "";
+  for (let r2 = 0; r2 < 8; r2++) for (let i = 0; i < 12; i++)
+    bricks += R(14 + i * 68 + (r2 % 2) * 34, 226 + r2 * 46, 56, 9, "#e8a87c", 4, 'opacity=".5"');
+  const cupcake = (x, y, top) => `<g transform="translate(${x} ${y})">
+    ${P("M-26 0 L26 0 L18 38 L-18 38 Z", "#f59e0b")}${E(0, -6, 30, 20, top)}${C(0, -28, 9, "#dc2626")}</g>`;
+  const jar = (x, y, fill) => `<g transform="translate(${x} ${y})">
+    ${R(-17, -34, 34, 46, "#e0f2fe", 8, 'opacity=".85"')}${R(-13, -14, 26, 22, fill, 6)}${R(-19, -44, 38, 12, "#b3541e", 5)}</g>`;
+  const flowers = (x, y, col) => `<g transform="translate(${x} ${y})">
+    ${P("M-34 26 L34 26 L24 84 L-24 84 Z", "#b3541e")}${R(-38, 12, 76, 18, "#92400e", 6)}
+    ${E(0, -8, 42, 26, "#2fbf71")}
+    ${C(-26, -22, 13, col)}${C(4, -34, 15, col)}${C(30, -18, 12, col)}
+    ${C(-26, -22, 5, "#ffe66d")}${C(4, -34, 6, "#ffe66d")}${C(30, -18, 5, "#ffe66d")}</g>`;
+  return `<svg class="scene" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Corner bakery shopfront">
+  ${R(0, 0, 800, 600, "#f7c59f")}${bricks}
+  ${R(0, 528, 800, 72, "#9a7b5f")}${R(0, 528, 800, 12, "#7c6248")}
+  ${L(0, 566, 800, 566, "#7c6248", 5)}
+  <!-- hanging sign with a cupcake -->
+  ${L(400, 0, 400, 26, "#26304d", 7)}
+  ${R(316, 24, 168, 92, "#fff7e8", 20, 'stroke="#b3541e" stroke-width="7"')}
+  ${P("M368 92 L432 92 L420 58 L380 58 Z", "#f59e0b")}
+  ${E(400, 52, 36, 22, "#ff8fab")}
+  ${v ? "" : `${L(400, 34, 414, 18, "#2fbf71", 5)}${C(400, 32, 13, "#dc2626", 'stroke="#991b1b" stroke-width="3"')}${C(395, 27, 4, "#fff")}`}
+  <!-- awning -->
+  ${awning}${R(62, 118, 676, 14, "#26304d", 7)}
+  <!-- big window with shelves -->
+  ${R(76, 238, 430, 272, "#7c4a21", 18)}${R(92, 254, 398, 240, "#fef3c7", 12)}
+  ${R(92, 356, 398, 14, "#b3541e")}${R(92, 452, 398, 14, "#b3541e")}
+  <!-- the big celebration cake -->
+  <g transform="translate(215 452)">
+    ${E(0, 4, 96, 14, "#cbd5e1")}
+    ${R(-78, -58, 156, 58, "#fff7e8", 10)}${R(-78, -58, 156, 24, icing, 10)}
+    ${R(-56, -104, 112, 48, "#fff7e8", 10)}${R(-56, -104, 112, 20, icing, 10)}
+    ${C(-34, -112, 11, "#dc2626")}${C(0, -118, 12, "#dc2626")}${C(34, -112, 11, "#dc2626")}
+    ${C(-52, -22, 8, "#ffd166")}${C(-18, -16, 8, "#06d6a0")}${C(18, -22, 8, "#118ab2")}${C(52, -16, 8, "#ef476f")}
+  </g>
+  ${cupcake(372, 404, "#a78bfa")}${cupcake(442, 404, "#7dd3fc")}
+  ${jar(140, 330, "#ef476f")}${jar(196, 330, "#ffd166")}${jar(252, 330, "#06d6a0")}
+  ${v ? "" : `<g transform="translate(392 322)">
+      ${P("M-52 22 Q-58 -22 0 -26 Q58 -22 52 22 Q26 4 0 6 Q-26 4 -52 22 Z", "#e8a13a", 'stroke="#b3541e" stroke-width="4"')}
+      ${L(-28, -14, -24, 8, "#b3541e", 5)}${L(0, -20, 0, 4, "#b3541e", 5)}${L(28, -14, 24, 8, "#b3541e", 5)}</g>`}
+  ${P("M110 262 L196 262 L130 356 L92 356 Z", "#ffffff", 'opacity=".35"')}
+  <!-- door with round window -->
+  ${R(548, 238, 176, 292, "#0f766e", 16)}${R(566, 256, 140, 256, "#14b8a6", 12)}
+  ${C(636, 332, 52, "#fef3c7", 'stroke="#0f766e" stroke-width="9"')}
+  ${L(584, 332, 688, 332, "#0f766e", 7)}${L(636, 280, 636, 384, "#0f766e", 7)}
+  ${C(692, 428, 11, "#ffd93d", 'stroke="#b3541e" stroke-width="4"')}
+  ${R(578, 452, 116, 40, "#0f766e", 10)}
+  <!-- cat on the step, wearing a bow -->
+  <g transform="translate(636 512)">
+    ${E(0, 6, 46, 34, "#f59e0b")}${C(0, -34, 32, "#f59e0b")}
+    ${P("M-30 -52 L-36 -84 L-8 -64 Z", "#f59e0b")}${P("M30 -52 L36 -84 L8 -64 Z", "#f59e0b")}
+    ${P("M-27 -60 L-30 -76 L-14 -64 Z", "#fda4af")}${P("M27 -60 L30 -76 L14 -64 Z", "#fda4af")}
+    ${C(-12, -38, 5, "#26304d")}${C(12, -38, 5, "#26304d")}
+    ${P("M-5 -26 L5 -26 L0 -19 Z", "#ef476f")}
+    ${L(-34, -24, -14, -22, "#92400e", 3)}${L(34, -24, 14, -22, "#92400e", 3)}
+    ${P("M44 22 Q86 14 78 -26", "none", 'stroke="#f59e0b" stroke-width="15" fill="none" stroke-linecap="round"')}
+    ${P("M0 -6 L-30 -20 L-30 8 Z", bow)}${P("M0 -6 L30 -20 L30 8 Z", bow)}${C(0, -6, 9, bow, 'stroke="#26304d" stroke-width="3"')}
+  </g>
+  ${flowers(96, 452, flower)}${flowers(742, 452, "#ef476f")}
+  <!-- string lights -->
+  ${P("M40 232 Q400 292 760 232", "none", 'stroke="#26304d" stroke-width="4" fill="none"')}
+  ${[90, 190, 290, 400, 510, 610, 710].map((x, i) =>
+    C(x, 240 + Math.sin((x - 40) / 720 * Math.PI) * 34, 11,
+      ["#ffd93d", "#ff8fab", "#6ee7a0", "#7dd3fc"][i % 4], 'stroke="#26304d" stroke-width="3"')).join("")}
+  </svg>`;
+}
+
+/* ---------- Scene 3: The Night Train ----------
+   Six fibs: moon shape, smoke puffs, signal colour,
+   a dark window, snowman's scarf, missing tree star. */
+function nightTrain(v) {
+  const signal = v ? "#ef476f" : "#2fbf71";
+  const scarf = v ? "#2fbf71" : "#ef476f";
+  let stars = "";
+  const starPts = [[60,60],[150,120],[240,50],[330,95],[430,45],[520,110],[600,55],[740,180],[90,200],[480,160],[210,170],[700,40]];
+  for (const [x, y] of starPts) stars += star(x, y, 9 + (x % 7));
+  let snow = "";
+  for (let i = 0; i < 26; i++) snow += C((i * 173) % 800, (i * 97) % 420 + 20, 4, "#ffffff", 'opacity=".85"');
+  const win = (x, lit) => R(x, 386, 52, 56, lit ? "#ffe66d" : "#334155", 9, 'stroke="#26304d" stroke-width="5"');
+  return `<svg class="scene" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Night train in the snow">
+  <defs><linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#111c44"/><stop offset="1" stop-color="#35508f"/></linearGradient></defs>
+  ${R(0, 0, 800, 600, "url(#sky3)")}${stars}
+  ${v
+    ? `${C(662, 108, 54, "#fef9c3")}${C(694, 92, 48, "#1b2a5e")}`
+    : `${C(662, 108, 54, "#fef9c3", 'stroke="#f59e0b" stroke-width="5"')}
+       ${C(642, 92, 10, "#fde68a")}${C(680, 126, 8, "#fde68a")}${C(652, 132, 6, "#fde68a")}`}
+  ${P("M0 420 L170 240 L330 420 Z", "#475e8f")}${P("M120 300 L170 240 L222 300 L192 284 L170 302 L148 284 Z", "#ffffff")}
+  ${P("M470 420 L640 252 L800 420 Z", "#3d5484")}${P("M592 306 L640 252 L690 306 L662 290 L640 308 L618 290 Z", "#ffffff")}
+  ${pine(56, 452, .95)}${pine(756, 452, 1.05)}${v ? "" : star(756, 282, 26)}
+  ${pine(690, 470, .7)}${pine(120, 478, .65)}
+  ${R(0, 452, 800, 148, "#eef6ff")}${E(200, 470, 260, 26, "#ffffff")}${E(640, 478, 280, 24, "#ffffff")}
+  <!-- signal post -->
+  ${R(112, 372, 12, 128, "#26304d", 5)}${R(92, 300, 52, 82, "#26304d", 12)}
+  ${C(118, 326, 16, v ? signal : "#475569", 'stroke="#fff" stroke-width="4"')}
+  ${C(118, 360, 16, v ? "#475569" : signal, 'stroke="#fff" stroke-width="4"')}
+  <!-- locomotive -->
+  ${C(238, 268, 30, "#ffffff", 'opacity=".95"')}${C(272, 240, 38, "#ffffff", 'opacity=".95"')}
+  ${v ? "" : C(318, 208, 46, "#ffffff", 'opacity=".95"')}
+  ${R(196, 330, 30, 62, "#26304d", 6)}${R(186, 316, 50, 20, "#26304d", 8)}
+  ${R(176, 386, 196, 74, "#ef476f", 16)}${R(330, 330, 96, 130, "#c9184a", 14)}
+  ${R(348, 348, 58, 52, "#ffe66d", 9, 'stroke="#26304d" stroke-width="5"')}
+  ${C(377, 374, 15, "#26304d")}${R(362, 388, 30, 12, "#26304d", 6)}
+  ${P("M176 460 L128 512 L196 512 Z", "#ffd93d", 'stroke="#b3541e" stroke-width="4"')}
+  ${C(232, 486, 34, "#26304d")}${C(232, 486, 15, "#ffd93d")}
+  ${C(322, 486, 34, "#26304d")}${C(322, 486, 15, "#ffd93d")}
+  ${C(404, 492, 27, "#26304d")}${C(404, 492, 12, "#ffd93d")}
+  ${star(262, 422, 24)}
+  <!-- carriage -->
+  ${R(444, 352, 292, 108, "#118ab2", 16)}${R(436, 334, 308, 26, "#ffffff", 12)}
+  ${win(466, true)}${win(540, !v)}${win(614, true)}
+  ${R(444, 452, 292, 14, "#ffd93d")}
+  ${C(492, 492, 27, "#26304d")}${C(492, 492, 12, "#ffd93d")}
+  ${C(688, 492, 27, "#26304d")}${C(688, 492, 12, "#ffd93d")}
+  ${L(426, 428, 444, 428, "#26304d", 9)}
+  <!-- tracks + sleepers -->
+  ${L(0, 524, 800, 524, "#64748b", 7)}${L(0, 544, 800, 544, "#64748b", 7)}
+  ${Array.from({length: 11}, (_, i) => R(24 + i * 74, 518, 34, 34, "#8a5a33", 5)).join("")}
+  <!-- snowman with a scarf -->
+  <g transform="translate(96 512)">
+    ${C(0, 34, 40, "#ffffff", 'stroke="#cbd5e1" stroke-width="4"')}
+    ${C(0, -22, 29, "#ffffff", 'stroke="#cbd5e1" stroke-width="4"')}
+    ${C(-10, -28, 4, "#26304d")}${C(10, -28, 4, "#26304d")}
+    ${P("M0 -20 L34 -14 L0 -9 Z", "#f59e0b")}
+    ${R(-30, -2, 60, 17, scarf, 8)}${R(12, 10, 17, 40, scarf, 7)}
+    ${C(0, 30, 5, "#26304d")}${C(0, 50, 5, "#26304d")}
+    ${L(-34, 22, -66, -6, "#6b4226", 7)}${L(34, 22, 64, 2, "#6b4226", 7)}
+  </g>
+  <!-- gift boxes on the platform -->
+  <g transform="translate(756 512)">${R(-30, -22, 60, 48, "#a855f7", 6)}${R(-6, -22, 12, 48, "#ffd93d")}${R(-30, -4, 60, 11, "#ffd93d")}</g>
+  <g transform="translate(706 528)">${R(-22, -16, 44, 36, "#06d6a0", 6)}${R(-5, -16, 10, 36, "#ef476f")}</g>
+  ${snow}
+  </svg>`;
+}
+
+const SCENES = [
+  { name: "Harbour Sunrise", draw: harbour, diffs: [
+    { x: 405, y: 108, r: 68, label: "The sun lost its smile!" },
+    { x: 166, y: 306, r: 78, label: "The lighthouse changed its stripes!" },
+    { x: 512, y: 318, r: 76, label: "The big sail changed colour!" },
+    { x: 472, y: 208, r: 46, label: "The little green flag is gone!" },
+    { x: 618, y: 122, r: 62, label: "One seagull flew away!" },
+    { x: 670, y: 478, r: 56, label: "The buoy changed colour!" },
+  ]},
+  { name: "The Corner Bakery", draw: bakery, diffs: [
+    { x: 400, y: 62,  r: 52, label: "The sign lost its cherry!" },
+    { x: 400, y: 162, r: 84, label: "The awning changed colour!" },
+    { x: 215, y: 392, r: 80, label: "The big cake's icing changed!" },
+    { x: 392, y: 322, r: 62, label: "The croissant vanished!" },
+    { x: 636, y: 502, r: 60, label: "The cat's bow changed colour!" },
+    { x: 96,  y: 452, r: 62, label: "The flowers changed colour!" },
+  ]},
+  { name: "The Night Train", draw: nightTrain, diffs: [
+    { x: 662, y: 108, r: 66, label: "The moon went crescent!" },
+    { x: 290, y: 232, r: 68, label: "A puff of smoke is missing!" },
+    { x: 118, y: 342, r: 54, label: "The signal changed colour!" },
+    { x: 566, y: 414, r: 58, label: "A carriage window went dark!" },
+    { x: 96,  y: 512, r: 62, label: "The snowman's scarf changed!" },
+    { x: 756, y: 300, r: 58, label: "The pine tree lost its star!" },
+  ]},
+];
+</script>
+<script>
+"use strict";
+/* ---------- game state & play ---------- */
+const $ = id => document.getElementById(id);
+const panelA = $("panelA"), panelB = $("panelB");
+let sceneIdx = 0, found = new Set(), hints = 0, misses = 0, totalFound = 0;
+let blinkTimer = null, blinkShowingOriginal = false, startedAt = null, finished = false;
+let cursor = { x: 400, y: 300 }, cursorOn = false;
+
+const params = new URLSearchParams(location.search);
+const PRAISE = ["Got it! ", "Sharp eyes! ", "Yes! ", "That's a fib! ", "Well spotted! "];
+
+let audioCtx = null;
+function pop(freq, dur = .14, type = "sine", gain = .16) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(freq * 1.6, audioCtx.currentTime + dur);
+    g.gain.setValueAtTime(gain, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sound is a garnish, never a blocker */ }
+}
+const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => pop(f, .3, "triangle", .2), i * 130));
+
+function ringEl(d, cls = "ring") {
+  const el = document.createElement("div");
+  el.className = cls;
+  el.style.left = (d.x / 8) + "%";
+  el.style.top = (d.y / 6) + "%";
+  el.style.width = (d.r * 2 / 8) + "%";
+  el.style.aspectRatio = "1";
+  if (cls === "ring") el.innerHTML = '<span class="tick">✓</span>';
+  return el;
+}
+
+function renderScene() {
+  const scene = SCENES[sceneIdx];
+  stopBlink();
+  panelA.innerHTML = scene.draw(0);
+  panelB.innerHTML = scene.draw(1);
+  for (const i of found) {
+    panelA.appendChild(ringEl(scene.diffs[i]));
+    panelB.appendChild(ringEl(scene.diffs[i]));
+  }
+  if (cursorOn) drawCursor();
+  $("sceneName").textContent = `Scene ${sceneIdx + 1} of 3 · ${scene.name}`;
+  const left = scene.diffs.length - found.size;
+  $("counter").innerHTML = `Found <b>${found.size} / ${scene.diffs.length}</b> · ${left} to go`;
+  $("dots").innerHTML = SCENES.map((_, i) =>
+    `<span class="dot ${i < sceneIdx || finished ? "done" : i === sceneIdx ? "now" : ""}"></span>`).join("");
+  $("hintStat").textContent = hints;
+  $("missStat").textContent = misses;
+}
+
+function say(text) { $("bubble").textContent = text; }
+
+function loadScene(i, message) {
+  sceneIdx = i; found = new Set();
+  renderScene();
+  say(message || `Scene ${i + 1}: ${SCENES[i].name}. Six fibs hiding here!`);
+}
+
+function checkPoint(x, y, panel) {
+  if (finished || $("overlay").classList.contains("show")) return;
+  if (!startedAt) startedAt = Date.now();
+  const scene = SCENES[sceneIdx];
+  let best = -1, bestDist = Infinity;
+  scene.diffs.forEach((d, i) => {
+    if (found.has(i)) return;
+    const dist = Math.hypot(x - d.x, y - d.y);
+    if (dist < d.r + 22 && dist < bestDist) { best = i; bestDist = dist; }
+  });
+  if (best >= 0) {
+    found.add(best); totalFound++;
+    pop(660 + found.size * 70, .18, "triangle", .2);
+    renderScene();
+    const left = scene.diffs.length - found.size;
+    say(PRAISE[found.size % PRAISE.length] + scene.diffs[best].label +
+        (left ? ` ${left} to go!` : ""));
+    if (left === 0) setTimeout(sceneComplete, 650);
+  } else {
+    misses++;
+    pop(180, .16, "sawtooth", .05);
+    const miss = document.createElement("div");
+    miss.className = "miss";
+    miss.style.left = (x / 8) + "%"; miss.style.top = (y / 6) + "%";
+    panel.appendChild(miss);
+    setTimeout(() => miss.remove(), 720);
+    panel.classList.remove("wobble"); void panel.offsetWidth; panel.classList.add("wobble");
+    say(misses % 3 === 0 ? "Not there — try the Hint button, or Blink to compare!"
+                         : "Nope, that bit is honest. Keep looking!");
+    $("missStat").textContent = misses;
+  }
+}
+
+function panelPoint(ev, panel) {
+  const r = panel.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) / r.width * 800, y: (ev.clientY - r.top) / r.height * 600 };
+}
+for (const panel of [panelA, panelB])
+  panel.addEventListener("pointerdown", ev => {
+    const p = panelPoint(ev, panel);
+    checkPoint(p.x, p.y, panel);
+  });
+
+function hint() {
+  if (finished) return;
+  const scene = SCENES[sceneIdx];
+  const left = scene.diffs.map((d, i) => i).filter(i => !found.has(i));
+  if (!left.length) return;
+  hints++; $("hintStat").textContent = hints;
+  const d = scene.diffs[left[Math.floor(Math.random() * left.length)]];
+  for (const panel of [panelA, panelB]) {
+    const el = ringEl(d, "hint-ring");
+    panel.appendChild(el);
+    setTimeout(() => el.remove(), 1700);
+  }
+  pop(990, .2, "sine", .12);
+  say("Pip winks: a fib is hiding in the dashed ring!");
+}
+
+function stopBlink() {
+  if (blinkTimer) { clearInterval(blinkTimer); blinkTimer = null; }
+  blinkShowingOriginal = false;
+  $("blinkBtn").classList.remove("on");
+  if (panelB.querySelector("svg")) {
+    const scene = SCENES[sceneIdx];
+    panelB.innerHTML = scene.draw(1);
+    for (const i of found) panelB.appendChild(ringEl(scene.diffs[i]));
+  }
+}
+function toggleBlink() {
+  if (blinkTimer) { stopBlink(); say("Blink off. Back to hunting!"); return; }
+  $("blinkBtn").classList.add("on");
+  say("Blinking! Watch what flickers — that's a fib!");
+  blinkTimer = setInterval(() => {
+    blinkShowingOriginal = !blinkShowingOriginal;
+    const scene = SCENES[sceneIdx];
+    panelB.innerHTML = scene.draw(blinkShowingOriginal ? 0 : 1);
+    for (const i of found) panelB.appendChild(ringEl(scene.diffs[i]));
+  }, 480);
+}
+$("hintBtn").addEventListener("click", hint);
+$("blinkBtn").addEventListener("click", toggleBlink);
+
+function confetti() {
+  const cols = ["#ef476f", "#ffd93d", "#06d6a0", "#118ab2", "#f78c6b", "#a855f7"];
+  for (let i = 0; i < 90; i++) {
+    const el = document.createElement("div");
+    el.className = "confetti";
+    const s = 7 + Math.random() * 9;
+    el.style.cssText = `left:${Math.random() * 100}vw;width:${s}px;height:${s * .6}px;background:${cols[i % cols.length]}`;
+    document.body.appendChild(el);
+    el.animate([
+      { transform: "translateY(0) rotate(0deg)", opacity: 1 },
+      { transform: `translateY(105vh) rotate(${540 + Math.random() * 540}deg)`, opacity: .9 },
+    ], { duration: 1900 + Math.random() * 1600, easing: "cubic-bezier(.2,.7,.4,1)", delay: Math.random() * 500 })
+      .onfinish = () => el.remove();
+  }
+}
+
+function elapsed() {
+  if (!startedAt) return "0:00";
+  const s = Math.floor((Date.now() - startedAt) / 1000);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+setInterval(() => { if (!finished) $("timeStat").textContent = elapsed(); }, 500);
+
+function sceneComplete() {
+  fanfare(); confetti();
+  const last = sceneIdx === SCENES.length - 1;
+  if (last) {
+    finished = true; renderScene();
+    $("card").innerHTML = `
+      <div style="font-size:64px">🏆</div>
+      <div class="big">ALL 18 FIBS FOUND!</div>
+      <div class="sub">Pip's postcards are honest again.<br>
+      Time ${elapsed()} · ${hints} hint${hints === 1 ? "" : "s"} · ${misses} miss${misses === 1 ? "" : "es"}</div>
+      <button id="againBtn">↻ Play again</button>`;
+    $("overlay").classList.add("show");
+    say("You did it! Every single fib, spotted!");
+    $("againBtn").addEventListener("click", () => {
+      finished = false; hints = 0; misses = 0; totalFound = 0; startedAt = null;
+      $("overlay").classList.remove("show");
+      loadScene(0, "Fresh postcards! Tap the 6 differences!");
+    });
+  } else {
+    $("card").innerHTML = `
+      <div style="font-size:56px">⭐</div>
+      <div class="big">SCENE ${sceneIdx + 1} COMPLETE!</div>
+      <div class="sub">All 6 fibs in ${SCENES[sceneIdx].name} — spotted.<br>
+      Next postcard: ${SCENES[sceneIdx + 1].name}</div>
+      <button id="nextBtn">Next postcard →</button>`;
+    $("overlay").classList.add("show");
+    say("Scene complete! Pip is doing a happy wiggle.");
+    $("nextBtn").addEventListener("click", () => {
+      $("overlay").classList.remove("show");
+      loadScene(sceneIdx + 1);
+    });
+  }
+}
+
+/* keyboard play: arrows move a golden ring on Pip's postcard, Enter taps */
+function drawCursor() {
+  panelA.querySelector(".crosshair")?.remove();
+  if (!cursorOn) return;
+  const el = document.createElement("div");
+  el.className = "crosshair";
+  el.style.display = "block";
+  el.style.left = (cursor.x / 8) + "%"; el.style.top = (cursor.y / 6) + "%";
+  panelA.appendChild(el);
+}
+document.addEventListener("keydown", ev => {
+  const step = ev.shiftKey ? 60 : 26;
+  if (ev.key === "h" || ev.key === "H") hint();
+  else if (ev.key === "b" || ev.key === "B") toggleBlink();
+  else if (ev.key.startsWith("Arrow")) {
+    cursorOn = true; ev.preventDefault();
+    if (ev.key === "ArrowLeft") cursor.x = Math.max(20, cursor.x - step);
+    if (ev.key === "ArrowRight") cursor.x = Math.min(780, cursor.x + step);
+    if (ev.key === "ArrowUp") cursor.y = Math.max(20, cursor.y - step);
+    if (ev.key === "ArrowDown") cursor.y = Math.min(580, cursor.y + step);
+    drawCursor();
+  } else if (ev.key === "Enter" && cursorOn) checkPoint(cursor.x, cursor.y, panelA);
+});
+
+/* boot: first screen is the game itself. ?scene=&found= stages a
+   mid-find moment for screenshots (real renders of this same code). */
+const startScene = Math.min(2, Math.max(0, parseInt(params.get("scene") || "0", 10) || 0));
+loadScene(startScene, "One postcard is lying! Tap the 6 differences!");
+const preFound = Math.min(5, Math.max(0, parseInt(params.get("found") || "0", 10) || 0));
+for (let i = 0; i < preFound; i++) found.add(i);
+if (preFound) {
+  totalFound = preFound;
+  renderScene();
+  const left = SCENES[startScene].diffs.length - preFound;
+  say(PRAISE[preFound % PRAISE.length] + SCENES[startScene].diffs[preFound - 1].label + ` ${left} to go!`);
+}
+if (params.get("hint") === "1") setTimeout(hint, 60);
+window.__game = { checkPoint, hint, toggleBlink, loadScene,
+  state: () => ({ sceneIdx, found: [...found], hints, misses, finished }) };
+</script>
+</body>
+</html>
